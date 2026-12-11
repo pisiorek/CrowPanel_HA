@@ -58,7 +58,7 @@
                 then:
                   - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.garazesp_przeka_nik } }
               widgets:
-                - label: { text: "BRAMA GARAZU", align: CENTER, text_font: noto_20, text_color: 0xFFFFFF }
+                - label: { text: "BRAMA GARAŻU", align: CENTER, text_font: noto_20, text_color: 0xFFFFFF }
           - button:
               id: btn_kwiaciarnia
               checkable: true
