@@ -1,0 +1,267 @@
+default_config:
+
+recorder:
+  purge_keep_days: 14
+  commit_interval: 1
+
+http:
+  ip_ban_enabled: true
+  login_attempts_threshold: 5
+  use_x_forwarded_for: true
+  trusted_proxies:
+    - 172.30.33.0/24
+
+google_assistant:
+  project_id: my-home-assistant-88009
+  service_account: !include SERVICE_ACCOUNT.json
+  report_state: true
+
+# Load frontend themes from the themes folder
+frontend:
+  themes: !include_dir_merge_named themes
+  extra_module_url:
+    - /homeassistant/themes/card-mod.js
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+sensor: !include_dir_merge_list sensors/
+mqtt: !include mqtt.yaml
+
+camera:
+  - platform: ffmpeg
+    name: tapoC310
+    input: !secret tapo_rtsp
+
+lovelace:
+  resources:
+    - url: /local/mini-media-player-bundle.js?v=1.16.9
+      type: module
+    - url: /hacsfiles/lovelace-multiple-entity-row/multiple-entity-row.js
+      type: module
+
+#spotcast:
+#  sp_dc: !secret sp_dc
+#  sp_key: !secret sp_key
+#  country: SE #optional, added in 3.6.24
+
+influxdb:
+  host: 192.168.55.128 #"a0d7b954-influxdb" # Domyślna nazwa hosta dla dodatku w Home Assistant
+  port: 8086
+  database: "homeassistant"
+  username: !secret db_login
+  password: !secret db_passwd
+  include:
+    entities:
+      - sensor.garazesp_sofarsolar_ac_power
+      - sensor.garazesp_sofarsolar_energy_today
+      - sensor.garazesp_sofarsolar_dc1_power
+      - sensor.garazesp_sofarsolar_dc2_power
+      - sensor.garazesp_sofarsolar_l1_voltage
+      - sensor.garazesp_sofarsolar_l2_voltage
+      - sensor.garazesp_sofarsolar_l3_voltage
+      - sensor.garazesp_sofarsolar_l1_current
+      - sensor.garazesp_sofarsolar_l2_current
+      - sensor.garazesp_sofarsolar_l3_current
+      - sensor.ispindel_gravity
+      - sensor.ispindel_gravity_precise
+      - sensor.ispindel_tilt
+      - sensor.ispindel_battery
+      - sensor.ispindel_temperature
+      - sensor.ispindel_alcohol
+
+template:
+  - sensor:
+      - name: "Energy Consumption Fan"
+        unique_id: energy_consumption_fan
+        unit_of_measurement: "kWh"
+        state_class: "total_increasing"
+        device_class: "energy"
+        state: >
+          {% set fan_runtime = states('sensor.fan_runtime') | float(0) %}
+          {{ (fan_runtime * 0.25 / 60) | round(4) }}
+
+      # Gęstość iSpindel liczona z kąta nachylenia (pełna precyzja, °Plato)
+      - name: "iSpindel gravity precise"
+        unique_id: ispindel_gravity_precise
+        unit_of_measurement: "°P"
+        state_class: measurement
+        availability: "{{ is_number(states('sensor.ispindel_tilt')) }}"
+        state: >
+          {% set tilt = states('sensor.ispindel_tilt') | float %}
+          {{ (-33.366411832690
+              + 2.163849338012 * tilt
+              - 0.041417051446 * tilt**2
+              + 0.000300611364 * tilt**3) | round(3) }}
+
+  #poniższe trzy sensory do sprawdzania i wykorzystywania w powiadomieniach PUSH o zaniku napięcia
+  - binary_sensor:
+      - name: "Faza A - Napięcie OK"
+        unique_id: phase_a_voltage_ok
+        state: >
+          {{ states('sensor.shelly_em3_voltage_phase_a') | float(0) > 200 }}
+        device_class: power
+        delay_off:
+          minutes: 1
+
+      - name: "Faza B - Napięcie OK"
+        unique_id: phase_b_voltage_ok
+        state: >
+          {{ states('sensor.shelly_em3_voltage_phase_b') | float(0) > 200 }}
+        device_class: power
+        delay_off:
+          minutes: 1
+
+      - name: "Faza C - Napięcie OK"
+        unique_id: phase_c_voltage_ok
+        state: >
+          {{ states('sensor.shelly_em3_voltage_phase_c') | float(0) > 200 }}
+        device_class: power
+        delay_off:
+          minutes: 1
+
+  - sensor:
+      - name: sumaenergii
+        unique_id: sumaenergii
+        state: >-
+          {% set sr = states('sensor.shellyem3_bcff4dfd0d84_channel_a_energy') | float %}  {% set ss = states('sensor.shellyem3_bcff4dfd0d84_channel_b_energy') | float %}  {% set st = states('sensor.shellyem3_bcff4dfd0d84_channel_c_energy') | float %}  {{ ((sr+ss+st) / 1000) | round(2) }}
+        unit_of_measurement: 'MWh'
+        device_class: energy
+        icon: mdi:home-battery-outline
+  - sensor:
+      - name: sumamocy
+        unique_id: sumamocy
+        state: >-
+          {% set pr = states('sensor.shellyem3_bcff4dfd0d84_channel_a_power') | float %}  {% set ps = states('sensor.shellyem3_bcff4dfd0d84_channel_b_power') | float %}  {% set pt = states('sensor.shellyem3_bcff4dfd0d84_channel_c_power') | float %}  {{ ((pr+ps+pt)/1000) | round(2) }}
+        unit_of_measurement: 'kW'
+        device_class: power
+        icon: mdi:home-battery-outline
+  - sensor:
+      - name: sumaenergiioddanej
+        unique_id: sumaenergiioddanej
+        state: >-
+          {% set sr_ret = states('sensor.shellyem3_bcff4dfd0d84_channel_a_energy_returned') | float %}  {% set ss_ret = states('sensor.shellyem3_bcff4dfd0d84_channel_b_energy_returned') | float %}  {% set st_ret = states('sensor.shellyem3_bcff4dfd0d84_channel_c_energy_returned') | float %}  {{ (sr_ret+ss_ret+st_ret) | round(2) }}
+        unit_of_measurement: 'kWh'
+        device_class: energy
+        icon: mdi:home-battery-outline
+  - sensor:
+      - name: energy_consumption_fan_salon
+        unique_id: energy_consumption_fan_salon
+        state: >-
+          {% if states('sensor.fan_runtime_salon') not in ['unknown', 'unavailable'] %}
+          {% set fan_runtime = states('sensor.fan_runtime_salon') | float(0) %}
+          {{ (fan_runtime * 2.4 / 1000) | round(4) }}
+          {% else %}
+          0
+          {% endif %}
+        unit_of_measurement: kWh
+  - sensor:
+      - name: fan_energy_cost_salon
+        unique_id: fan_energy_cost_salon
+        state: >-
+          {% if states('sensor.energy_consumption_fan_salon') not in ['unknown', 'unavailable'] %}
+          {% set energy_consumption = states('sensor.energy_consumption_fan_salon') | float(0) %}
+          {% set energy_cost = energy_consumption * 1.27 %}
+          {{ energy_cost | round(2) }}
+          {% else %}
+          0
+          {% endif %}
+        unit_of_measurement: PLN
+  - sensor:
+      - name: fan_energy_cost_parter_salon
+        unique_id: fan_energy_cost_parter_salon
+        state: >-
+          {% if states('sensor.energy_consumption_fan_parter_salon') not in ['unknown', 'unavailable'] %}
+          {% set energy_consumption = states('sensor.energy_consumption_fan_parter_salon') | float(0) %}
+          {% set energy_cost = energy_consumption * 1.27 %}
+          {{ energy_cost | round(2) }}
+          {% else %}
+          0
+          {% endif %}
+        unit_of_measurement: PLN
+  - sensor:
+      - name: fan_energy_cost_salon_year
+        unique_id: fan_energy_cost_salon_year
+        state: >-
+          {% if states('sensor.fan_energy_yearly_salon') not in ['unknown', 'unavailable'] %}
+          {% set energy_consumption = states('sensor.fan_energy_yearly_salon') | float(0) %}
+          {% set energy_cost = energy_consumption * 1.27 %}
+          {{ energy_cost | round(2) }}
+          {% else %}
+          0
+          {% endif %}
+        unit_of_measurement: PLN
+  - sensor:
+      - name: energy_consumption_fan_parter_salon
+        unique_id: energy_consumption_fan_parter_salon
+        state: >-
+          {% if states('sensor.fan_runtime_parter_salon') not in ['unknown', 'unavailable'] %}
+          {% set fan_runtime = states('sensor.fan_runtime_parter_salon') | float(0) %}
+          {{ (fan_runtime * 2.4 / 1000) | round(4) }}
+          {% else %}
+          0
+          {% endif %}
+        unit_of_measurement: kWh
+  - !include templates/tempdriver.yaml
+
+  - trigger:
+      - platform: time_pattern
+        minutes: "/30"
+      - platform: homeassistant
+        event: start
+    action:
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.forecast_dom
+        data:
+          type: daily
+        response_variable: prognoza
+    sensor:
+      - name: "Pogoda Prognoza 3D"
+        unique_id: pogoda_prognoza_3d
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          d1_day: >
+            {% set dni = ['Pon', 'Wt', 'Sr', 'Czw', 'Pt', 'Sob', 'Niedz'] %}
+            {{ dni[as_datetime(prognoza['weather.forecast_dom'].forecast[1].datetime).weekday()] }}
+          d1_cond: "{{ prognoza['weather.forecast_dom'].forecast[1].condition }}"
+          d1_temp: "{{ prognoza['weather.forecast_dom'].forecast[1].temperature }}"
+          d1_low: "{{ prognoza['weather.forecast_dom'].forecast[1].templow }}"
+          d2_day: >
+            {% set dni = ['Pon', 'Wt', 'Sr', 'Czw', 'Pt', 'Sob', 'Niedz'] %}
+            {{ dni[as_datetime(prognoza['weather.forecast_dom'].forecast[2].datetime).weekday()] }}
+          d2_cond: "{{ prognoza['weather.forecast_dom'].forecast[2].condition }}"
+          d2_temp: "{{ prognoza['weather.forecast_dom'].forecast[2].temperature }}"
+          d2_low: "{{ prognoza['weather.forecast_dom'].forecast[2].templow }}"
+          d3_day: >
+            {% set dni = ['Pon', 'Wt', 'Sr', 'Czw', 'Pt', 'Sob', 'Niedz'] %}
+            {{ dni[as_datetime(prognoza['weather.forecast_dom'].forecast[3].datetime).weekday()] }}
+          d3_cond: "{{ prognoza['weather.forecast_dom'].forecast[3].condition }}"
+          d3_temp: "{{ prognoza['weather.forecast_dom'].forecast[3].temperature }}"
+          d3_low: "{{ prognoza['weather.forecast_dom'].forecast[3].templow }}"
+
+utility_meter:
+  fan_energy_daily_salon:
+    source: sensor.energy_consumption_fan_salon
+    cycle: daily
+
+  fan_energy_monthly_salon:
+    source: sensor.energy_consumption_fan_salon
+    cycle: monthly
+    unique_id: fan_energy_monthly_salon
+    offset:
+      days: 0 # Rozpoczyna liczenie od pierwszego dnia miesiąca
+    tariffs:
+      - peak
+
+  fan_energy_yearly_salon:
+    source: sensor.energy_consumption_fan_salon
+    cycle: yearly
+    unique_id: fan_energy_yearly_salon
+    offset:
+      days: 0 # Rozpoczyna liczenie od 1 stycznia
+    tariffs:
+      - peak
+
+
+modbus: !include modbus_pv_supernode.yaml

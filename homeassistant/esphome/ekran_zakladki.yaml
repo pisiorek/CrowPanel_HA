@@ -1,0 +1,222 @@
+- name: "Pogoda"
+  widgets:
+    - obj:
+        width: 770
+        height: 155
+        x: 15
+        y: 12
+        widgets:
+          - label: { id: lbl_weather_icon, text: "\U000F0590", align: LEFT_MID, x: 5, text_font: icons_large, text_color: 0xFBBF24 }
+          - label: { id: lbl_weather_cond, text: "Oczekiwanie...", align: TOP_LEFT, x: 95, y: 12, text_font: noto_28, text_color: 0xFFFFFF }
+          - label: { id: lbl_weather_press, text: "---- hPa", align: BOTTOM_LEFT, x: 95, y: -12, text_font: noto_20, text_color: 0xFBBF24 }
+          - label: { id: lbl_weather_wind, text: "-- km/h", align: BOTTOM_LEFT, x: 235, y: -12, text_font: noto_20, text_color: 0x4ADE80 }
+          - label: { id: lbl_weather_temp, text: "--.- °C", align: RIGHT_MID, text_font: noto_48, text_color: 0x38BDF8 }
+    - obj:
+        width: 246
+        height: 170
+        x: 15
+        y: 180
+        widgets:
+          - label: { id: lbl_d1_day, text: "Dzień 1", align: TOP_MID, text_font: noto_22, text_color: 0x9BA3B4 }
+          - label: { id: lbl_d1_icon, text: "\U000F0590", align: CENTER, y: -4, text_font: icons_med, text_color: 0xFBBF24 }
+          - label: { id: lbl_d1_temps, text: "--° / --°", align: BOTTOM_MID, text_font: noto_22, text_color: 0xFFFFFF }
+    - obj:
+        width: 246
+        height: 170
+        x: 277
+        y: 180
+        widgets:
+          - label: { id: lbl_d2_day, text: "Dzień 2", align: TOP_MID, text_font: noto_22, text_color: 0x9BA3B4 }
+          - label: { id: lbl_d2_icon, text: "\U000F0590", align: CENTER, y: -4, text_font: icons_med, text_color: 0xFBBF24 }
+          - label: { id: lbl_d2_temps, text: "--° / --°", align: BOTTOM_MID, text_font: noto_22, text_color: 0xFFFFFF }
+    - obj:
+        width: 246
+        height: 170
+        x: 539
+        y: 180
+        widgets:
+          - label: { id: lbl_d3_day, text: "Dzień 3", align: TOP_MID, text_font: noto_22, text_color: 0x9BA3B4 }
+          - label: { id: lbl_d3_icon, text: "\U000F0590", align: CENTER, y: -4, text_font: icons_med, text_color: 0xFBBF24 }
+          - label: { id: lbl_d3_temps, text: "--° / --°", align: BOTTOM_MID, text_font: noto_22, text_color: 0xFFFFFF }
+
+- name: "Sterowanie"
+  widgets:
+    - obj:
+        width: 255
+        height: 338
+        x: 15
+        y: 12
+        widgets:
+          - label: { id: lbl_garaz_icon, text: "\U000F0026", align: TOP_MID, y: 5, text_font: icons_large, text_color: 0x808080 }
+          - label: { id: lbl_garaz_stan, text: "BRAMA ZAMKNIĘTA", align: TOP_MID, y: 92, text_font: noto_20, text_color: 0x4ADE80 }
+          - button:
+              width: 225
+              height: 75
+              align: BOTTOM_MID
+              y: -90
+              on_click:
+                then:
+                  - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.garazesp_przeka_nik } }
+              widgets:
+                - label: { text: "BRAMA GARAZU", align: CENTER, text_font: noto_20, text_color: 0xFFFFFF }
+          - button:
+              id: btn_kwiaciarnia
+              checkable: true
+              width: 225
+              height: 75
+              align: BOTTOM_MID
+              y: -5
+              on_click:
+                then:
+                  - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.drzwi_kwiaciarnia_switch_1 } }
+              widgets:
+                - label: { text: "DRZWI KWIACIARNIA", align: CENTER, text_font: noto_18, text_color: 0xFFFFFF }
+    - button:
+        id: btn_balkon_1
+        checkable: true
+        width: 242
+        height: 102
+        x: 285
+        y: 12
+        on_click:
+          then:
+            - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.osw_balkon_przekaznik_switch_1 } }
+        widgets:
+          - label: { text: "Kwiaciarnia", align: CENTER, text_font: noto_22, text_color: 0xFFFFFF }
+    - button:
+        id: btn_balkon_2
+        checkable: true
+        width: 242
+        height: 102
+        x: 542
+        y: 12
+        on_click:
+          then:
+            - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.osw_balkon_przekaznik_switch_2 } }
+        widgets:
+          - label: { text: "Jakubowski", align: CENTER, text_font: noto_22, text_color: 0xFFFFFF }
+    - button:
+        id: btn_wokol_1
+        checkable: true
+        width: 242
+        height: 102
+        x: 285
+        y: 130
+        on_click:
+          then:
+            - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.swiatlowokoldomu_switch_1 } }
+        widgets:
+          - label: { text: "Makowski", align: CENTER, text_font: noto_22, text_color: 0xFFFFFF }
+    - button:
+        id: btn_wokol_2
+        checkable: true
+        width: 242
+        height: 102
+        x: 542
+        y: 130
+        on_click:
+          then:
+            - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.swiatlowokoldomu_switch_2 } }
+        widgets:
+          - label: { text: "Ogród", align: CENTER, text_font: noto_22, text_color: 0xFFFFFF }
+    - button:
+        id: btn_grunt
+        checkable: true
+        width: 499
+        height: 102
+        x: 285
+        y: 248
+        on_click:
+          then:
+            - homeassistant.action: { action: switch.toggle, data: { entity_id: switch.osw_grunt_przekaznik_switch_1 } }
+        widgets:
+          - label: { text: "Oświetlenie na gruncie", align: CENTER, text_font: noto_22, text_color: 0xFFFFFF }
+
+- name: "TempDriver"
+  widgets:
+    - obj:
+        width: 375
+        height: 338
+        x: 15
+        y: 12
+        widgets:
+          - label: { text: "TempDriver (Inkbird)", align: TOP_LEFT, text_font: noto_20, text_color: 0x9BA3B4 }
+          - label: { id: lbl_inkbird_curr, text: "--.- °C", align: TOP_LEFT, y: 38, text_font: noto_48, text_color: 0xFFFFFF }
+          - label: { id: lbl_inkbird_state, text: "CZUWANIE", align: TOP_LEFT, y: 105, text_font: noto_20, text_color: 0x9BA3B4 }
+          - label: { id: lbl_inkbird_hyst, text: "Histereza: --.- °C", align: TOP_LEFT, y: 138, text_font: noto_18, text_color: 0x38BDF8 }
+          - label: { text: "Zadana:", align: BOTTOM_LEFT, y: -95, text_font: noto_18, text_color: 0x9BA3B4 }
+          - button:
+              width: 85
+              height: 75
+              align: BOTTOM_LEFT
+              on_click:
+                then:
+                  - homeassistant.action:
+                      action: climate.set_temperature
+                      data:
+                        entity_id: climate.inkbird_diy_inkbird_diy
+                        temperature: !lambda 'return id(inkbird_target) - 0.5;'
+              widgets:
+                - label: { text: "-0.5", align: CENTER, text_font: noto_22, text_color: 0xFFFFFF }
+          - label: { id: lbl_inkbird_target, text: "18.0 °C", align: BOTTOM_MID, y: -22, text_font: noto_28, text_color: 0xFBBF24 }
+          - button:
+              width: 85
+              height: 75
+              align: BOTTOM_RIGHT
+              on_click:
+                then:
+                  - homeassistant.action:
+                      action: climate.set_temperature
+                      data:
+                        entity_id: climate.inkbird_diy_inkbird_diy
+                        temperature: !lambda 'return id(inkbird_target) + 0.5;'
+              widgets:
+                - label: { text: "+0.5", align: CENTER, text_font: noto_22, text_color: 0xFFFFFF }
+    - obj:
+        width: 380
+        height: 338
+        x: 405
+        y: 12
+        widgets:
+          - label: { text: "iSpindel - Fermentacja", align: TOP_LEFT, text_font: noto_20, text_color: 0x9BA3B4 }
+          - label: { text: "Gęstość:", align: TOP_LEFT, y: 50, text_font: noto_20, text_color: 0x9BA3B4 }
+          - label: { id: lbl_ispindel_grav, text: "-.-- °P", align: TOP_RIGHT, y: 46, text_font: noto_28, text_color: 0x38BDF8 }
+          - label: { text: "Temperatura:", align: TOP_LEFT, y: 115, text_font: noto_20, text_color: 0x9BA3B4 }
+          - label: { id: lbl_ispindel_temp, text: "--.- °C", align: TOP_RIGHT, y: 111, text_font: noto_28, text_color: 0xEF4444 }
+          - label: { text: "Alkohol:", align: TOP_LEFT, y: 180, text_font: noto_20, text_color: 0x9BA3B4 }
+          - label: { id: lbl_ispindel_alc, text: "-.- %", align: TOP_RIGHT, y: 176, text_font: noto_28, text_color: 0x4ADE80 }
+          - label: { text: "Bateria:", align: TOP_LEFT, y: 245, text_font: noto_20, text_color: 0x9BA3B4 }
+          - label: { id: lbl_ispindel_bat, text: "-.-- V", align: TOP_RIGHT, y: 241, text_font: noto_28, text_color: 0xFBBF24 }
+
+- name: "Ekran"
+  widgets:
+    - obj:
+        width: 770
+        height: 155
+        x: 15
+        y: 12
+        widgets:
+          - label: { text: "Jasność podświetlenia (wygaszanie po 60s)", align: TOP_LEFT, text_font: noto_20, text_color: 0xFFFFFF }
+          - slider:
+              width: 710
+              height: 28
+              align: BOTTOM_MID
+              y: -12
+              min_value: 10
+              max_value: 100
+              value: 100
+              on_value:
+                then:
+                  - globals.set: { id: saved_brightness, value: !lambda 'return x / 100.0;' }
+                  - light.turn_on: { id: backlight, brightness: !lambda 'return id(saved_brightness);' }
+    - button:
+        width: 370
+        height: 155
+        x: 15
+        y: 182
+        on_click:
+          then:
+            - light.turn_off: backlight
+            - lvgl.pause:
+        widgets:
+          - label: { text: "Wygasz ekran teraz", align: CENTER, text_font: noto_22, text_color: 0xFFFFFF }

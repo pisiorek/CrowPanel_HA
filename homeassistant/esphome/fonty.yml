@@ -1,0 +1,48 @@
+
+▼
+Select trigger platform
+Trigger platforms
+▼
+*
+Events
+sensor.example
+Search entity
+▼
+43" Crystal UHD (media_player.du70004467)
+Entities
+▼
+Select condition
+Conditions
+▼
+ai_task.clear_images
+Services
+/homeassistant/esphome/fonty.yaml
+check_circle
+          - label: { text: "Wygas ekran teraz", align: CENTER, text_font: montserrat_22, text_color: 0xFFFFFF }
+
+
+
+edit
+/homeassistant/esphome
+Editor Settings
+
+12
+Font Size
+▼
+ace
+Keyboard Handler
+▼
+yaml
+Mode
+▼
+Auto
+New Line Mode
+2
+Scroll Speed
+4
+Tab Size
+▼
+Monokai
+Theme
+80
+Wrap LimitAce Editor 1.4.8

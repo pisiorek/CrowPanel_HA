@@ -1,0 +1,631 @@
+esphome:
+  name: crowpanel-7inch
+  friendly_name: CrowPanel 7 Inch
+  includes:
+    - <soc/usb_serial_jtag_reg.h>
+  on_boot:
+    priority: 1001
+    then:
+      - lambda: CLEAR_PERI_REG_MASK(USB_SERIAL_JTAG_CONF0_REG, USB_SERIAL_JTAG_DP_PULLUP);
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 4MB
+  cpu_frequency: 240MHz
+  framework:
+    type: esp-idf
+    advanced:
+      flash_chip: generic
+      execute_from_psram: true
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM: "y"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  level: INFO
+  hardware_uart: UART0
+
+api:
+  encryption:
+    key: "FEVNUgjflvA9EyPyWvhyceU/5RpFXIjTnUz1iIXfHMM="
+
+ota:
+  - platform: esphome
+
+wifi:
+  power_save_mode: none
+  fast_connect: true
+  post_connect_roaming: false
+  output_power: 13dB
+  networks:
+    - ssid: !secret wifi_ssid_IoT
+      password: !secret wifi_password
+      id: DecoDH_IoT
+  ap:
+    ssid: "crowpanel-7inch Fallback"
+    password: "12345678"
+
+captive_portal:
+
+globals:
+  - id: saved_brightness
+    type: float
+    initial_value: '1.0'
+  - id: inkbird_target
+    type: float
+    initial_value: '18.0'
+  - id: d1_tmax
+    type: float
+    initial_value: '0.0'
+  - id: d1_tmin
+    type: float
+    initial_value: '0.0'
+  - id: d2_tmax
+    type: float
+    initial_value: '0.0'
+  - id: d2_tmin
+    type: float
+    initial_value: '0.0'
+  - id: d3_tmax
+    type: float
+    initial_value: '0.0'
+  - id: d3_tmin
+    type: float
+    initial_value: '0.0'
+
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    on_time:
+      - seconds: 0
+        minutes: '*'
+        then:
+          - lvgl.label.update:
+              id: lbl_time
+              text: !lambda 'return id(ha_time).now().strftime("%H:%M");'
+          - lvgl.label.update:
+              id: lbl_date
+              text: !lambda 'return id(ha_time).now().strftime("%d.%m.%Y");'
+
+i2c:
+  - id: touch_i2c
+    sda: 19
+    scl: 20
+    scan: false
+    frequency: 400000
+
+touchscreen:
+  - platform: gt911
+    id: my_touchscreen
+    i2c_id: touch_i2c
+    address: 0x5D
+    display: my_display
+    update_interval: 50ms
+    on_release:
+      - if:
+          condition: lvgl.is_paused
+          then:
+            - lvgl.resume:
+            - lvgl.widget.redraw:
+            - light.turn_on:
+                id: backlight
+                brightness: !lambda 'return id(saved_brightness);'
+
+output:
+  - platform: ledc
+    pin: 2
+    id: backlight_pwm
+    frequency: 1220
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: "Display Backlight"
+    id: backlight
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s
+
+display:
+  - platform: mipi_rgb
+    model: RPI
+    id: my_display
+    invert_colors: true
+    dimensions: { width: 800, height: 480 }
+    de_pin: 41
+    hsync_pin: 39
+    vsync_pin: 40
+    pclk_pin: { number: 0, ignore_strapping_warning: true }
+    pclk_frequency: 15MHz
+    pclk_inverted: true
+    hsync_front_porch: 40
+    hsync_pulse_width: 48
+    hsync_back_porch: 13
+    vsync_front_porch: 1
+    vsync_pulse_width: 31
+    vsync_back_porch: 13
+    data_pins:
+      red: [14, 21, 47, 48, 45]
+      green: [9, 46, 3, 8, 16, 1]
+      blue: [15, 7, 6, 5, 4]
+    color_order: RGB
+    auto_clear_enabled: false
+    update_interval: never
+
+# --- DUŻE IKONY POGODY (88 px) ---
+font:
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: icons_large
+    size: 76
+    bpp: 4
+    glyphs:
+      - "\U000F0599"
+      - "\U000F0594"
+      - "\U000F0595"
+      - "\U000F0590"
+      - "\U000F0597"
+      - "\U000F0596"
+      - "\U000F0598"
+      - "\U000F067E"
+      - "\U000F0591"
+      - "\U000F0593"
+      - "\U000F059D"
+      - "\U000F02D3"
+      - "\U000F02D4"
+      - "\U000F06D8"
+      - "\U000F0026"
+
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: icons_med
+    size: 46
+    bpp: 4
+    glyphs:
+      - "\U000F0599"
+      - "\U000F0594"
+      - "\U000F0595"
+      - "\U000F0590"
+      - "\U000F0597"
+      - "\U000F0596"
+      - "\U000F0598"
+      - "\U000F067E"
+      - "\U000F0591"
+      - "\U000F0593"
+      - "\U000F059D"
+
+  - file: "gfonts://Noto Sans"
+    id: noto_14
+    size: 14
+    bpp: 4
+    glyphs: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ĄĆĘŁŃÓŚŹŻąćęłńóśźż .,;:-_/+%°()"
+  - file: "gfonts://Noto Sans"
+    id: noto_18
+    size: 18
+    bpp: 4
+    glyphs: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ĄĆĘŁŃÓŚŹŻąćęłńóśźż .,;:-_/+%°()"
+  - file: "gfonts://Noto Sans"
+    id: noto_20
+    size: 20
+    bpp: 4
+    glyphs: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ĄĆĘŁŃÓŚŹŻąćęłńóśźż .,;:-_/+%°()"
+  - file: "gfonts://Noto Sans"
+    id: noto_22
+    size: 22
+    bpp: 4
+    glyphs: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ĄĆĘŁŃÓŚŹŻąćęłńóśźż .,;:-_/+%°()"
+  - file: "gfonts://Noto Sans"
+    id: noto_28
+    size: 28
+    bpp: 4
+    glyphs: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ĄĆĘŁŃÓŚŹŻąćęłńóśźż .,;:-_/+%°()"
+  - file: "gfonts://Noto Sans"
+    id: noto_36
+    size: 36
+    bpp: 4
+    glyphs: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ĄĆĘŁŃÓŚŹŻąćęłńóśźż .,;:-_/+%°()"
+  - file: "gfonts://Noto Sans"
+    id: noto_48
+    size: 48
+    bpp: 4
+    glyphs: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ĄĆĘŁŃÓŚŹŻąćęłńóśźż .,;:-_/+%°()"
+
+text_sensor:
+
+  - platform: homeassistant
+    id: ha_weather_cond
+    entity_id: weather.forecast_dom
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_weather_cond
+            text: !lambda |-
+              if (x == "sunny") return "Słonecznie";
+              if (x == "clear-night") return "Bezchmurna noc";
+              if (x == "partlycloudy") return "Częściowe zachmurzenie";
+              if (x == "cloudy") return "Pochmurno";
+              if (x == "rainy") return "Deszcz";
+              if (x == "pouring") return "Ulewa";
+              if (x == "snowy") return "Śnieg";
+              if (x == "snowy-rainy") return "Deszcz ze śniegiem";
+              if (x == "fog") return "Mgła";
+              if (x == "lightning" || x == "lightning-rainy") return "Burza";
+              if (x == "windy") return "Wietrznie";
+              return x.c_str();
+        - lvgl.label.update:
+            id: lbl_weather_icon
+            text: !lambda |-
+              if (x == "sunny") return "\U000F0599";
+              if (x == "clear-night") return "\U000F0594";
+              if (x == "partlycloudy") return "\U000F0595";
+              if (x == "cloudy") return "\U000F0590";
+              if (x == "rainy") return "\U000F0597";
+              if (x == "pouring") return "\U000F0596";
+              if (x == "snowy") return "\U000F0598";
+              if (x == "snowy-rainy") return "\U000F067E";
+              if (x == "fog") return "\U000F0591";
+              if (x == "lightning" || x == "lightning-rainy") return "\U000F0593";
+              if (x == "windy") return "\U000F059D";
+              return "\U000F0590";
+  - platform: homeassistant
+    id: ha_d1_day
+    entity_id: sensor.pogoda_prognoza_3d
+    attribute: d1_day
+    on_value:
+      then:
+        - lvgl.label.update: { id: lbl_d1_day, text: !lambda 'return x.c_str();' }
+  - platform: homeassistant
+    id: ha_d1_cond
+    entity_id: sensor.pogoda_prognoza_3d
+    attribute: d1_cond
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_d1_icon
+            text: !lambda |-
+              if (x == "sunny") return "\U000F0599";
+              if (x == "partlycloudy") return "\U000F0595";
+              if (x == "cloudy") return "\U000F0590";
+              if (x == "rainy" || x == "pouring") return "\U000F0597";
+              if (x == "snowy" || x == "snowy-rainy") return "\U000F0598";
+              if (x == "fog") return "\U000F0591";
+              if (x == "lightning" || x == "lightning-rainy") return "\U000F0593";
+              return "\U000F0590";
+
+  - platform: homeassistant
+    id: ha_d2_day
+    entity_id: sensor.pogoda_prognoza_3d
+    attribute: d2_day
+    on_value:
+      then:
+        - lvgl.label.update: { id: lbl_d2_day, text: !lambda 'return x.c_str();' }
+  - platform: homeassistant
+    id: ha_d2_cond
+    entity_id: sensor.pogoda_prognoza_3d
+    attribute: d2_cond
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_d2_icon
+            text: !lambda |-
+              if (x == "sunny") return "\U000F0599";
+              if (x == "partlycloudy") return "\U000F0595";
+              if (x == "cloudy") return "\U000F0590";
+              if (x == "rainy" || x == "pouring") return "\U000F0597";
+              if (x == "snowy" || x == "snowy-rainy") return "\U000F0598";
+              if (x == "fog") return "\U000F0591";
+              if (x == "lightning" || x == "lightning-rainy") return "\U000F0593";
+              return "\U000F0590";
+
+  - platform: homeassistant
+    id: ha_d3_day
+    entity_id: sensor.pogoda_prognoza_3d
+    attribute: d3_day
+    on_value:
+      then:
+        - lvgl.label.update: { id: lbl_d3_day, text: !lambda 'return x.c_str();' }
+  - platform: homeassistant
+    id: ha_d3_cond
+    entity_id: sensor.pogoda_prognoza_3d
+    attribute: d3_cond
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_d3_icon
+            text: !lambda |-
+              if (x == "sunny") return "\U000F0599";
+              if (x == "partlycloudy") return "\U000F0595";
+              if (x == "cloudy") return "\U000F0590";
+              if (x == "rainy" || x == "pouring") return "\U000F0597";
+              if (x == "snowy" || x == "snowy-rainy") return "\U000F0598";
+              if (x == "fog") return "\U000F0591";
+              if (x == "lightning" || x == "lightning-rainy") return "\U000F0593";
+              return "\U000F0590";
+
+  - platform: homeassistant
+    id: ha_inkbird_action
+    entity_id: climate.inkbird_diy_inkbird_diy
+    attribute: hvac_action
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_inkbird_state
+            text: !lambda |-
+              if (x == "heating") return "GRZANIE AKTYWNE";
+              if (x == "cooling") return "CHŁODZENIE";
+              return "CZUWANIE / WYLACZONE";
+            text_color: !lambda 'return (x == "heating") ? lv_color_hex(0xF97316) : lv_color_hex(0x9BA3B4);'
+
+  - platform: homeassistant
+    id: ha_balkon_1_state
+    entity_id: switch.osw_balkon_przekaznik_switch_1
+    on_value:
+      then:
+        - lvgl.widget.update:
+            id: btn_balkon_1
+            state:
+              checked: !lambda 'return x == "on";'
+            bg_color: !lambda 'return x == "on" ? lv_color_hex(0xC43D3D) : lv_color_hex(0x262C3A);'
+
+  - platform: homeassistant
+    id: ha_balkon_2_state
+    entity_id: switch.osw_balkon_przekaznik_switch_2
+    on_value:
+      then:
+        - lvgl.widget.update:
+            id: btn_balkon_2
+            state:
+              checked: !lambda 'return x == "on";'
+            bg_color: !lambda 'return x == "on" ? lv_color_hex(0xC43D3D) : lv_color_hex(0x262C3A);'
+
+  - platform: homeassistant
+    id: ha_wokol_1_state
+    entity_id: switch.swiatlowokoldomu_switch_1
+    on_value:
+      then:
+        - lvgl.widget.update:
+            id: btn_wokol_1
+            state:
+              checked: !lambda 'return x == "on";'
+            bg_color: !lambda 'return x == "on" ? lv_color_hex(0xC43D3D) : lv_color_hex(0x262C3A);'
+
+  - platform: homeassistant
+    id: ha_wokol_2_state
+    entity_id: switch.swiatlowokoldomu_switch_2
+    on_value:
+      then:
+        - lvgl.widget.update:
+            id: btn_wokol_2
+            state:
+              checked: !lambda 'return x == "on";'
+            bg_color: !lambda 'return x == "on" ? lv_color_hex(0xC43D3D) : lv_color_hex(0x262C3A);'
+
+  - platform: homeassistant
+    id: ha_grunt_state
+    entity_id: switch.osw_grunt_przekaznik_switch_1
+    on_value:
+      then:
+        - lvgl.widget.update:
+            id: btn_grunt
+            state:
+              checked: !lambda 'return x == "on";'
+            bg_color: !lambda 'return x == "on" ? lv_color_hex(0xC43D3D) : lv_color_hex(0x262C3A);'
+
+binary_sensor:
+  - platform: homeassistant
+    id: panel_garaz_otwarta
+    entity_id: binary_sensor.garazesp_drzwi_otwarte
+    on_state:
+      then:
+        - lvgl.label.update:
+            id: lbl_garaz_stan
+            text: !lambda |-
+              return x
+                ? std::string("BRAMA OTWARTA")
+                : std::string("BRAMA ZAMKNIĘTA");
+            text_color: !lambda |-
+              return x ? lv_color_hex(0xFFFF00) : lv_color_hex(0x4ADE80);
+        - lvgl.label.update:
+            id: lbl_garaz_icon
+            text_color: !lambda |-
+              return x ? lv_color_hex(0xFFFF00) : lv_color_hex(0x808080);
+
+sensor:
+  - platform: homeassistant
+    id: ha_weather_temp
+    entity_id: weather.forecast_dom # <-- SPRAWDŹ SWOJĄ ENCJĘ POGODY
+    attribute: temperature
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_weather_temp
+            text: !lambda 'return str_sprintf("%.1f °C", x);'
+
+  - platform: homeassistant
+    id: ha_weather_press
+    entity_id: weather.forecast_dom # <-- SPRAWDŹ SWOJĄ ENCJĘ POGODY
+    attribute: pressure
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_weather_press
+            text: !lambda 'return str_sprintf("%.0f hPa", x);'
+  - platform: homeassistant
+    id: ha_weather_wind
+    entity_id: weather.forecast_dom # <-- SPRAWDŹ SWOJĄ ENCJĘ POGODY
+    attribute: wind_speed
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_weather_wind
+            text: !lambda 'return str_sprintf("%.0f km/h", x);'
+  - platform: wifi_signal
+    id: esp_wifi_rssi
+    update_interval: 30s
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_wifi
+            text: !lambda 'return str_sprintf("WiFi: %.0f dBm", x);'
+  - platform: homeassistant
+    id: ha_d1_temp
+    entity_id: sensor.pogoda_prognoza_3d
+    attribute: d1_temp
+    on_value:
+      then:
+        - globals.set: { id: d1_tmax, value: !lambda 'return x;' }
+        - lvgl.label.update:
+            id: lbl_d1_temps
+            text: !lambda 'return str_sprintf("%.1f° / %.1f°", id(d1_tmax), id(d1_tmin));'
+  - platform: homeassistant
+    id: ha_d1_low
+    entity_id: sensor.pogoda_prognoza_3d
+    attribute: d1_low
+    on_value:
+      then:
+        - globals.set: { id: d1_tmin, value: !lambda 'return x;' }
+        - lvgl.label.update:
+            id: lbl_d1_temps
+            text: !lambda 'return str_sprintf("%.1f° / %.1f°", id(d1_tmax), id(d1_tmin));'
+
+  - platform: homeassistant
+    id: ha_d2_temp
+    entity_id: sensor.pogoda_prognoza_3d
+    attribute: d2_temp
+    on_value:
+      then:
+        - globals.set: { id: d2_tmax, value: !lambda 'return x;' }
+        - lvgl.label.update:
+            id: lbl_d2_temps
+            text: !lambda 'return str_sprintf("%.1f° / %.1f°", id(d2_tmax), id(d2_tmin));'
+  - platform: homeassistant
+    id: ha_d2_low
+    entity_id: sensor.pogoda_prognoza_3d
+    attribute: d2_low
+    on_value:
+      then:
+        - globals.set: { id: d2_tmin, value: !lambda 'return x;' }
+        - lvgl.label.update:
+            id: lbl_d2_temps
+            text: !lambda 'return str_sprintf("%.1f° / %.1f°", id(d2_tmax), id(d2_tmin));'
+
+  - platform: homeassistant
+    id: ha_d3_temp
+    entity_id: sensor.pogoda_prognoza_3d
+    attribute: d3_temp
+    on_value:
+      then:
+        - globals.set: { id: d3_tmax, value: !lambda 'return x;' }
+        - lvgl.label.update:
+            id: lbl_d3_temps
+            text: !lambda 'return str_sprintf("%.1f° / %.1f°", id(d3_tmax), id(d3_tmin));'
+  - platform: homeassistant
+    id: ha_d3_low
+    entity_id: sensor.pogoda_prognoza_3d
+    attribute: d3_low
+    on_value:
+      then:
+        - globals.set: { id: d3_tmin, value: !lambda 'return x;' }
+        - lvgl.label.update:
+            id: lbl_d3_temps
+            text: !lambda 'return str_sprintf("%.1f° / %.1f°", id(d3_tmax), id(d3_tmin));'
+
+  - platform: homeassistant
+    id: ha_inkbird_temp
+    entity_id: sensor.inkbird_diy_temperature
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_inkbird_curr
+            text: !lambda 'return str_sprintf("%.1f °C", x);'
+  - platform: homeassistant
+    id: ha_inkbird_set
+    entity_id: climate.inkbird_diy_inkbird_diy
+    attribute: temperature
+    on_value:
+      then:
+        - globals.set: { id: inkbird_target, value: !lambda 'return x;' }
+        - lvgl.label.update:
+            id: lbl_inkbird_target
+            text: !lambda 'return str_sprintf("%.1f °C", x);'
+  - platform: homeassistant
+    id: ha_inkbird_hyst
+    entity_id: number.inkbird_diy_hysteresis
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_inkbird_hyst
+            text: !lambda 'return str_sprintf("Histereza: %.1f °C", x);'
+  - platform: homeassistant
+    id: ha_ispindel_grav
+    entity_id: sensor.ispindel_gravity
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_ispindel_grav
+            text: !lambda 'return str_sprintf("%.2f °P", x);'
+  - platform: homeassistant
+    id: ha_ispindel_temp
+    entity_id: sensor.ispindel_temperature
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_ispindel_temp
+            text: !lambda 'return str_sprintf("%.1f °C", x);'
+  - platform: homeassistant
+    id: ha_ispindel_alc
+    entity_id: sensor.ispindel_alcohol
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_ispindel_alc
+            text: !lambda 'return str_sprintf("%.1f %%", x);'
+  - platform: homeassistant
+    id: ha_ispindel_bat
+    entity_id: sensor.ispindel_battery
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: lbl_ispindel_bat
+            text: !lambda 'return str_sprintf("%.2f V", x);'
+
+lvgl:
+  rotation: 180
+  buffer_size: 12.5%
+  on_idle:
+    timeout: 180s
+    then:
+      - light.turn_off: backlight
+      - lvgl.pause:
+  theme:
+    obj: { bg_color: 0x1E2330, border_width: 0, radius: 14 }
+    button: { bg_color: 0x262C3A, border_width: 0, radius: 14 }
+  pages:
+    - id: main_page
+      bg_color: 0x12151C
+      widgets:
+        - obj:
+            width: 800
+            height: 65
+            align: TOP_MID
+            bg_color: 0x1A1F2B
+            radius: 0
+            widgets:
+              - label: { id: lbl_time, text: "--:--", align: LEFT_MID, x: 15, text_color: 0xFFFFFF, text_font: noto_36 }
+              - label: { id: lbl_date, text: "--.--.----", align: LEFT_MID, x: 140, text_color: 0x9BA3B4, text_font: noto_20 }
+              - label: { id: lbl_wifi, text: "WiFi: -- dBm", align: RIGHT_MID, x: -15, text_color: 0x9BA3B4, text_font: noto_18 }
+        - tabview:
+            width: 800
+            height: 415
+            y: 65
+            position: TOP
+            size: 55
+            bg_color: 0x12151C
+            tab_style:
+              bg_color: 0x1A1F2B
+              text_color: 0x9BA3B4
+              text_font: noto_22
+              checked: { bg_color: 0x262C3A, text_color: 0xFFFFFF, border_color: 0x3B82F6, border_width: 3, border_side: BOTTOM }
+            tabs: !include ekran_zakladki.yaml
